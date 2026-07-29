@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Projek Thinkers - Sistem Pemantauan Parit Culvert</title>
+    <!-- Library Chart.js untuk Graf -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --bg-primary: #121214;
@@ -289,6 +291,14 @@
         .node-ll.active { background-color: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
         .node-ll.active::after { color: var(--accent-green); border-color: var(--accent-green); }
 
+        /* KOTAK GRAF BAHARU */
+        .chart-container {
+            position: relative;
+            height: 220px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
         .stat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -410,12 +420,12 @@
                 <div class="live-dot"></div>
                 SAMBUNGAN GPRS (SIM800L) LIVE
             </div>
-            <!-- HANYA BUTANG SAHAJA TANPA BADGE DEMO -->
             <button class="btn-action" onclick="kemaskiniManual()">🔄 Kemaskini Status</button>
         </div>
     </header>
 
     <div class="main-layout">
+        <!-- LAJUR KIRI -->
         <div class="column-left">
             <div class="card status-box">
                 <div class="card-title">
@@ -437,8 +447,19 @@
                 </div>
                 <div class="cloud-status" id="cloudStatus">Sistem Auto-Refresh: Aktif (GPRS Connected)</div>
             </div>
+
+            <!-- KAD GRAF PARAS AIR (DI KAWASAN KOSONG SEBELUM NI) -->
+            <div class="card">
+                <div class="card-title">
+                    <span>TREND PARAS AIR (7 HARI & LIVE)</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="waterChart"></canvas>
+                </div>
+            </div>
         </div>
 
+        <!-- LAJUR KANAN -->
         <div class="column-right">
             <!-- Hardware Stats -->
             <div class="card">
@@ -530,6 +551,8 @@
 </div>
 
 <script>
+    let waterChartObj = null;
+
     function penjanaDataSeminggu() {
         const data = [];
         const skenarioMinggu = [
@@ -708,6 +731,76 @@
         }
     }
 
+    // FUNGSI INSIALISASI GRAF CHART.JS
+    function inisialisasiGraf() {
+        const ctx = document.getElementById('waterChart').getContext('2d');
+        
+        // Ambil 10 rekod terkini sahaja untuk dipaparkan secara kemas pada graf
+        const recentData = dataSeminggu.slice(-10);
+        const labels = recentData.map(d => d.datetime.split(' ')[1].slice(0,5));
+        const levels = recentData.map(d => d.level);
+
+        waterChartObj = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Paras Air (0-3)',
+                    data: levels,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: function(context) {
+                        const val = context.dataset.data[context.dataIndex];
+                        if (val === 3) return '#ef4444';
+                        if (val === 2) return '#f59e0b';
+                        return '#10b981';
+                    },
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 3,
+                        ticks: {
+                            stepSize: 1,
+                            color: '#a0a0aa',
+                            callback: function(value) {
+                                if (value === 0) return 'Kering (0)';
+                                if (value === 1) return 'Paras 1';
+                                if (value === 2) return 'Paras 2';
+                                if (value === 3) return 'Paras 3';
+                            }
+                        },
+                        grid: { color: '#2e2e35' }
+                    },
+                    x: {
+                        ticks: { color: '#a0a0aa', font: { size: 10 } },
+                        grid: { color: '#2e2e35' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // KEMASKINI GRAF BILA DATA LIVE / SIMULASI BERUBAH
+    function kemaskiniGraf() {
+        if (!waterChartObj) return;
+        const recentData = dataSeminggu.slice(-10);
+        waterChartObj.data.labels = recentData.map(d => d.datetime.split(' ')[1].slice(0,5));
+        waterChartObj.data.datasets[0].data = recentData.map(d => d.level);
+        waterChartObj.update();
+    }
+
     let stepIndex = 0;
     const urutanPeristiwa = [
         { level: 1, bat: "12.6", solar: "17.8", time: "09:30 AM (Hujan Awal)" },
@@ -732,12 +825,14 @@
         };
         dataSeminggu.push(newRecord);
         tapisData();
+        kemaskiniGraf();
 
         stepIndex = (stepIndex + 1) % urutanPeristiwa.length;
     }
 
     window.onload = function() {
         renderJadual(dataSeminggu);
+        inisialisasiGraf();
         const last = dataSeminggu[dataSeminggu.length - 1];
         kemaskiniPaparanGrafik(last.level, last.datetime, last.bat, last.solar);
     };
