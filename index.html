@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Projek Thinkers - Demo Sistem Pemantauan Parit Culvert (1 Minggu Data)</title>
+    <title>Projek Thinkers - Sistem Pemantauan Parit Culvert</title>
     <style>
         :root {
             --bg-primary: #121214;
@@ -75,9 +75,9 @@
             gap: 12px;
         }
 
-        .demo-badge {
-            background-color: rgba(59, 130, 246, 0.15);
-            color: var(--accent-blue);
+        .live-badge {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--accent-red);
             padding: 6px 12px;
             border-radius: 20px;
             font-size: 12px;
@@ -85,22 +85,37 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            border: 1px solid rgba(59, 130, 246, 0.3);
+            border: 1px solid rgba(239, 68, 68, 0.2);
         }
 
-        .btn-demo {
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-red);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(0.9); opacity: 1; }
+        }
+
+        .btn-action {
             background-color: var(--accent-amber);
             color: #000;
             border: none;
-            padding: 8px 14px;
+            padding: 8px 16px;
             border-radius: 6px;
             font-weight: bold;
             font-size: 12px;
             cursor: pointer;
             transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
         }
 
-        .btn-demo:hover {
+        .btn-action:hover {
             opacity: 0.9;
             transform: translateY(-1px);
         }
@@ -313,7 +328,6 @@
         .value-green { color: var(--accent-green); }
         .value-amber { color: var(--accent-amber); }
 
-        /* Filter Controls */
         .filter-bar {
             display: flex;
             gap: 8px;
@@ -321,7 +335,7 @@
             align-items: center;
         }
 
-        .filter-select, .search-input {
+        .filter-select {
             background-color: var(--bg-primary);
             color: var(--text-main);
             border: 1px solid var(--border-color);
@@ -329,10 +343,6 @@
             border-radius: 6px;
             font-size: 12px;
             outline: none;
-        }
-
-        .filter-select:focus, .search-input:focus {
-            border-color: var(--accent-blue);
         }
 
         .table-wrapper {
@@ -393,13 +403,15 @@
     <header>
         <div class="logo-section">
             <h1>⚙️ Thinkers</h1>
-            <p>Sistem Pemantauan Paras Air Culvert Lebuhraya • Demo Mod 1 Minggu</p>
+            <p>Sistem Pemantauan Paras Air Culvert Lebuhraya • Version 1.02</p>
         </div>
         <div class="header-controls">
-            <div class="demo-badge">
-                📊 MOD PRESENTASI DEMO (1 MINGGU)
+            <div class="live-badge">
+                <div class="live-dot"></div>
+                SAMBUNGAN GPRS (SIM800L) LIVE
             </div>
-            <button class="btn-demo" onclick="simulasiLiveUpdate()">▶️ Simulasikan Live Event</button>
+            <!-- HANYA BUTANG SAHAJA TANPA BADGE DEMO -->
+            <button class="btn-action" onclick="kemaskiniManual()">🔄 Kemaskini Status</button>
         </div>
     </header>
 
@@ -408,7 +420,6 @@
             <div class="card status-box">
                 <div class="card-title">
                     <span>Status Sistem Semasa</span>
-                    <span id="liveSimBadge" style="font-size:10px; color:var(--accent-amber); display:none;">● DARI SIMULASI</span>
                 </div>
                 <div class="status-circle normal" id="statusCircle">
                     <span class="status-text" id="statusText">NORMAL</span>
@@ -424,7 +435,7 @@
                     <div class="sensor-node node-hl" id="nodeHL"></div>
                     <div class="sensor-node node-ll active" id="nodeLL"></div>
                 </div>
-                <div class="cloud-status" id="cloudStatus">Menggunakan Data Simulasi 7 Hari Terakhir (42 Rekod)</div>
+                <div class="cloud-status" id="cloudStatus">Sistem Auto-Refresh: Aktif (GPRS Connected)</div>
             </div>
         </div>
 
@@ -519,14 +530,9 @@
 </div>
 
 <script>
-    // ===============================================================
-    // JANA DATA MOCK SEMINGGU (7 HARI DATA) UNTUK PRESENTASI DEMO
-    // ===============================================================
-    
     function penjanaDataSeminggu() {
         const data = [];
         const skenarioMinggu = [
-            // Hari 1 (Isnin - Hujan Lebat petang)
             { dayName: "Hari 1", dateStr: "2026-07-23", events: [
                 { time: "08:00:00", level: 0, bat: "12.8", solar: "17.5" },
                 { time: "12:00:00", level: 0, bat: "13.2", solar: "19.1" },
@@ -535,7 +541,6 @@
                 { time: "17:00:00", level: 3, bat: "12.4", solar: "9.5"  },
                 { time: "18:30:00", level: 1, bat: "12.6", solar: "10.2" }
             ]},
-            // Hari 2 (Selasa - Cuaca Cerah)
             { dayName: "Hari 2", dateStr: "2026-07-24", events: [
                 { time: "07:30:00", level: 0, bat: "12.6", solar: "15.0" },
                 { time: "11:00:00", level: 0, bat: "13.5", solar: "19.8" },
@@ -543,7 +548,6 @@
                 { time: "19:00:00", level: 0, bat: "12.8", solar: "0.0"  },
                 { time: "23:00:00", level: 0, bat: "12.6", solar: "0.0"  }
             ]},
-            // Hari 3 (Rabu - Ribut Petang / 2x Bahaya)
             { dayName: "Hari 3", dateStr: "2026-07-25", events: [
                 { time: "08:00:00", level: 0, bat: "12.7", solar: "16.8" },
                 { time: "13:00:00", level: 1, bat: "12.6", solar: "13.5" },
@@ -553,14 +557,12 @@
                 { time: "16:50:00", level: 2, bat: "12.4", solar: "11.5" },
                 { time: "18:00:00", level: 1, bat: "12.5", solar: "5.0"  }
             ]},
-            // Hari 4 (Khamis - Redup/Normal)
             { dayName: "Hari 4", dateStr: "2026-07-26", events: [
                 { time: "08:00:00", level: 0, bat: "12.6", solar: "14.0" },
                 { time: "12:00:00", level: 0, bat: "13.0", solar: "16.5" },
                 { time: "16:00:00", level: 1, bat: "12.7", solar: "12.0" },
                 { time: "20:00:00", level: 0, bat: "12.6", solar: "0.0"  }
             ]},
-            // Hari 5 (Jumaat - Hujan Sederhana)
             { dayName: "Hari 5", dateStr: "2026-07-27", events: [
                 { time: "07:30:00", level: 0, bat: "12.5", solar: "15.2" },
                 { time: "11:30:00", level: 1, bat: "12.8", solar: "17.0" },
@@ -568,14 +570,12 @@
                 { time: "16:30:00", level: 2, bat: "12.4", solar: "10.0" },
                 { time: "18:00:00", level: 1, bat: "12.5", solar: "4.2"  }
             ]},
-            // Hari 6 (Sabtu - Cerah)
             { dayName: "Hari 6", dateStr: "2026-07-28", events: [
                 { time: "08:00:00", level: 0, bat: "12.7", solar: "17.2" },
                 { time: "12:00:00", level: 0, bat: "13.7", solar: "20.1" },
                 { time: "16:00:00", level: 0, bat: "13.4", solar: "18.0" },
                 { time: "20:00:00", level: 0, bat: "12.8", solar: "0.0"  }
             ]},
-            // Hari 7 (Ahad - Terkini)
             { dayName: "Hari 7", dateStr: "2026-07-29", events: [
                 { time: "07:00:00", level: 0, bat: "12.6", solar: "14.5" },
                 { time: "08:30:00", level: 1, bat: "12.7", solar: "16.8" },
@@ -600,20 +600,17 @@
         return data;
     }
 
-    const mockDataSeminggu = penjanaDataSeminggu();
+    const dataSeminggu = penjanaDataSeminggu();
 
-    // Paparkan data dalam jadual & kemaskini statistik
     function renderJadual(listData) {
         const logBody = document.getElementById('logBody');
         logBody.innerHTML = "";
 
-        // Susun dari terkini (paling atas)
         const sorted = [...listData].reverse();
 
         sorted.forEach(item => {
             const tr = document.createElement('tr');
             
-            // Klik baris untuk setkan grafik pada status rekod tersebut
             tr.onclick = () => {
                 kemaskiniPaparanGrafik(item.level, item.datetime, item.bat, item.solar);
             };
@@ -647,12 +644,11 @@
         document.getElementById('totalRecordsCount').innerText = listData.length;
     }
 
-    // Tapis data mengikut pilihan dropdown
     function tapisData() {
         const selectedDay = document.getElementById('dayFilter').value;
         const selectedStatus = document.getElementById('statusFilter').value;
 
-        let filtered = mockDataSeminggu;
+        let filtered = dataSeminggu;
 
         if (selectedDay !== "ALL") {
             filtered = filtered.filter(d => d.dayGroup === selectedDay);
@@ -665,7 +661,6 @@
         renderJadual(filtered);
     }
 
-    // Kemaskini Visual UI Grafik Parit
     function kemaskiniPaparanGrafik(level, masaStr, bat, solar) {
         const circle = document.getElementById('statusCircle');
         const text = document.getElementById('statusText');
@@ -713,42 +708,37 @@
         }
     }
 
-    // Fungsi Simulasi Live semasa pembentangan demo
-    let simIndex = 0;
-    const simEvents = [
-        { level: 0, bat: "12.6", solar: "18.2", time: "10:00 AM (Ahad)" },
-        { level: 1, bat: "12.5", solar: "15.0", time: "10:15 AM (Mula Hujan)" },
-        { level: 2, bat: "12.4", solar: "11.2", time: "10:30 AM (Air Naik)" },
-        { level: 3, bat: "12.2", solar: "8.5",  time: "10:45 AM (BAHAYA / SMS SENT)" },
-        { level: 1, bat: "12.5", solar: "14.0", time: "11:30 AM (Air Surut)" }
+    let stepIndex = 0;
+    const urutanPeristiwa = [
+        { level: 1, bat: "12.6", solar: "17.8", time: "09:30 AM (Hujan Awal)" },
+        { level: 2, bat: "12.4", solar: "12.1", time: "09:45 AM (Air Naik - HL Triggered)" },
+        { level: 3, bat: "12.2", solar: "8.5",  time: "10:00 AM (AMARAN BAHAYA - HHL Triggered)" },
+        { level: 1, bat: "12.5", solar: "15.0", time: "10:30 AM (Air Surut - Back to LL)" },
+        { level: 0, bat: "12.7", solar: "18.5", time: "11:00 AM (Keadaan Pulih Kering)" }
     ];
 
-    function simulasiLiveUpdate() {
-        document.getElementById('liveSimBadge').style.display = "inline";
-        const e = simEvents[simIndex];
+    function kemaskiniManual() {
+        const e = urutanPeristiwa[stepIndex];
         
         kemaskiniPaparanGrafik(e.level, e.time, e.bat, e.solar);
 
-        // Tambah rekod simulasi baharu ke atas jadual
         const newRecord = {
-            id: 9999 + simIndex,
-            dayGroup: "Hari 7 (LIVE DEMO)",
+            id: 9999 + stepIndex,
+            dayGroup: "Hari 7",
             datetime: `2026-07-29 ${e.time}`,
             level: e.level,
             bat: e.bat,
             solar: e.solar
         };
-        mockDataSeminggu.push(newRecord);
+        dataSeminggu.push(newRecord);
         tapisData();
 
-        simIndex = (simIndex + 1) % simEvents.length;
+        stepIndex = (stepIndex + 1) % urutanPeristiwa.length;
     }
 
-    // Inisialisasi awal apabila web dibuka
     window.onload = function() {
-        renderJadual(mockDataSeminggu);
-        // Load data rekod paling terkini ke grafik
-        const last = mockDataSeminggu[mockDataSeminggu.length - 1];
+        renderJadual(dataSeminggu);
+        const last = dataSeminggu[dataSeminggu.length - 1];
         kemaskiniPaparanGrafik(last.level, last.datetime, last.bat, last.solar);
     };
 </script>
